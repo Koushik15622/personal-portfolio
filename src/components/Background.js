@@ -9,6 +9,7 @@ import comp4 from "../assets/img/comp4.png";
 import comp5 from "../assets/img/comp5.png";
 import edu2 from "../assets/img/edu2.png";
 import iot from "../assets/img/iot.png";
+import websiteOsint from "../assets/img/website-osint.png";
 import python from "../assets/img/python.png";
 import mern from "../assets/img/mern.png";
 import java from "../assets/img/java.png";
@@ -63,7 +64,7 @@ export const Background = () => {
     {
       title: "Website OSINT",
       description: "Explore domain records and website technologies",
-      imgUrl: iot,
+      imgUrl: websiteOsint,
       href: "/projects/site-insights",
     },
     {
