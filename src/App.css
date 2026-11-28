@@ -187,3 +187,15 @@ nav.navbar {
 .shortener input { width: 100%; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface); color: var(--ink); padding: .9rem 1rem; }
 .shortener a { color: inherit; overflow-wrap: anywhere; }
 .shortener .vvd { background: var(--ink); color: var(--surface); }
+.insights .insights-option { grid-column: 1 / -1; display: flex; align-items: center; gap: .65rem; }
+.insights .insights-option input { width: auto; }
+.insights article { margin: 1.25rem 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: .85rem; overflow-wrap: anywhere; scroll-margin-top: 6rem; }
+.insights article h3 { font-size: 1.2rem; }
+.insights form { grid-template-columns: minmax(0, 1fr); }
+.insights-lookup, .insights-heading { display: flex; align-items: stretch; }
+.insights .insights-lookup input { min-width: 0; border-radius: .85rem 0 0 .85rem; }
+.insights-lookup .vvd { flex: none; border-radius: 0 .85rem .85rem 0; }
+.insights-heading { align-items: center; gap: 1rem; justify-content: space-between; }
+.insights-heading h2 { margin: 0; overflow-wrap: anywhere; }
+.insights-heading button { flex: none; border: 1px solid var(--line); border-radius: 2rem; padding: .4rem .9rem; color: var(--ink); background: var(--surface); }
+.insights-heading button:hover { border-color: currentColor; }

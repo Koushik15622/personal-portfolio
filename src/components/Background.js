@@ -9,7 +9,7 @@ import comp4 from "../assets/img/comp4.png";
 import comp5 from "../assets/img/comp5.png";
 import edu2 from "../assets/img/edu2.png";
 import iot from "../assets/img/iot.png";
-import python from "../assets/img/python.png";
+import websiteOsint from "../assets/img/website-osint.png";
 import mern from "../assets/img/mern.png";
 import java from "../assets/img/java.png";
 import colorSharp2 from "../assets/img/color-sharp2.png";
@@ -61,15 +61,16 @@ export const Background = () => {
 
   const projects = [
     {
+      title: "Website OSINT",
+      description: "Explore domain records and website technologies",
+      imgUrl: websiteOsint,
+      href: "/projects/site-insights",
+    },
+    {
       title: "URL shortener",
       description: "Open project",
       imgUrl: shortenerImage,
       href: "/projects/url-shortener",
-    },
-    {
-      title: "Ongoing Research Project",
-      description: "AI workflow for Risk Assessment",
-      imgUrl: python,
     },
     {
       title: "Research Initiative",
