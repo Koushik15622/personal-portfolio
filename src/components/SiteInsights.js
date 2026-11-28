@@ -13,7 +13,7 @@ function SourceSection({ section }) {
     {values.length ? <><ul>{values.map((value, index) => <li key={index}>{value}</li>)}</ul>
       {section.count > section.values.length && <p>Showing {section.values.length} of {section.count} records.</p>}</>
       : <p>{section.unavailable ? "Source unavailable for this lookup." : isStack ? "Frontend framework could not be identified from the inspected assets." : "No matching evidence returned."}</p>}
-    {headers.length > 0 && <details><summary>Server and delivery headers</summary><ul>{headers.map(header => <li key={header}>{header}</li>)}</ul></details>}
+    {headers.length > 0 && <details open={values.length === 0}><summary>Server and delivery headers</summary><ul>{headers.map(header => <li key={header}>{header}</li>)}</ul></details>}
   </article>;
 }
 
@@ -54,9 +54,9 @@ export function SiteInsights() {
     <p>Explore a domain’s public DNS, registration, certificate names and homepage technology signals.</p>
     <form onSubmit={submit}>
       <div className="short-field">
-        <label htmlFor="insights-domain">Domain name</label>
+        <label htmlFor="insights-domain">Domain or website URL</label>
         <div className="insights-lookup">
-          <input id="insights-domain" required maxLength={253} autoComplete="off" autoCapitalize="none" spellCheck={false}
+          <input id="insights-domain" required maxLength={2048} autoComplete="off" autoCapitalize="none" spellCheck={false}
             placeholder="example.com" value={domain} onChange={e => setDomain(e.target.value)} disabled={busy} />
           <button className="vvd" disabled={busy}>{busy ? "Looking up…" : "Look up"}</button>
         </div>

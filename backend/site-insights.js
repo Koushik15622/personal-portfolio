@@ -1,6 +1,7 @@
 const { isIP } = require("node:net");
 const { domainToASCII } = require("node:url");
 const https = require("node:https");
+const http = require("node:http");
 const ipaddr = require("ipaddr.js");
 const { matchFingerprints } = require("./fingerprints");
 const { getDomain } = require("tldts");
@@ -30,6 +31,23 @@ function normalize(value) {
 }
 
 const recordTypes = { A: 1, NS: 2, MX: 15, AAAA: 28 };
+
+function homepageTarget(value) {
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  let protocol = "https:";
+  let host = raw;
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const url = new URL(raw);
+      if (url.port || url.username || url.password) return null;
+      protocol = url.protocol;
+      host = url.hostname;
+    } catch { return null; }
+  }
+  const domain = normalize(host);
+  return domain ? { domain, protocol } : null;
+}
 
 async function dnsAnswers(domain, type) {
   const data = await json("https://dns.google/resolve?name=" + domain + "&type=" + type);
@@ -133,9 +151,9 @@ function applicationScripts(html, base) {
   return [...paths].sort((a, b) => priority(a) - priority(b)).slice(0, 3);
 }
 
-function readBundle(domain, address, path) {
+function readBundle(domain, address, path, protocol) {
   return new Promise((resolve, reject) => {
-    const request = https.get({ hostname: address, servername: domain, path, headers: { Host: domain },
+    const request = (protocol === "http:" ? http : https).get({ hostname: address, servername: domain, path, headers: { Host: domain },
       agent: false, signal: AbortSignal.timeout(3500) }, response => {
       response.on("error", reject);
       if (response.statusCode !== 200 || !/javascript|ecmascript/i.test(response.headers["content-type"] || "")) {
@@ -156,8 +174,8 @@ function readBundle(domain, address, path) {
   });
 }
 
-async function externalTechnologies(domain) {
-  const result = await json("https://api.wappalyzer.com/v2/lookup/?live=false&urls=" + encodeURIComponent("https://" + domain),
+async function externalTechnologies(domain, protocol) {
+  const result = await json("https://api.wappalyzer.com/v2/lookup/?live=false&urls=" + encodeURIComponent(protocol + "//" + domain),
     { headers: { "x-api-key": process.env.WAPPALYZER_API_KEY } });
   const site = result[0];
   if (!Array.isArray(site?.technologies)) throw new Error("Lookup unavailable");
@@ -172,7 +190,7 @@ async function externalTechnologies(domain) {
     });
 }
 
-async function technologies(domain, records, path = "/", remaining = 2, dnsEvidence = {}) {
+async function technologies(domain, records, path = "/", remaining = 2, dnsEvidence = {}, protocol = "https:") {
   const address = records.find(r => {
     if (isIP(r.data) !== 4) return false;
     const ip = ipaddr.parse(r.data);
@@ -181,7 +199,7 @@ async function technologies(domain, records, path = "/", remaining = 2, dnsEvide
   if (!address) throw new Error("No public IPv4 address");
   // Connect directly to the validated address; preserve the domain for TLS and HTTP.
   return new Promise((resolve, reject) => {
-    const request = https.get({ hostname: address, servername: domain, path, headers: { Host: domain },
+    const request = (protocol === "http:" ? http : https).get({ hostname: address, servername: domain, path, headers: { Host: domain },
       agent: false, signal: AbortSignal.timeout(6500) }, response => {
       const findings = [];
       for (const header of ["server", "x-powered-by"]) {
@@ -190,12 +208,12 @@ async function technologies(domain, records, path = "/", remaining = 2, dnsEvide
       if (response.statusCode >= 300 && response.statusCode < 400) {
         response.destroy();
         let next;
-        try { next = new URL(response.headers.location, "https://" + domain + path); } catch { /* Invalid redirect. */ }
-        if (remaining && response.headers.location && next?.protocol === "https:" && !next.port && !next.username && !next.password &&
+        try { next = new URL(response.headers.location, protocol + "//" + domain + path); } catch { /* Invalid redirect. */ }
+        if (remaining && response.headers.location && next && (next.protocol === protocol || next.protocol === "https:") && !next.port && !next.username && !next.password &&
             (domain === next.hostname || "www." + domain === next.hostname || domain === "www." + next.hostname)) {
           return resolve(dnsAnswers(next.hostname, "A").then(answers =>
             technologies(next.hostname, answers, next.pathname + next.search, remaining - 1,
-              next.hostname === domain ? dnsEvidence : { a: answers.map(answer => answer.data) })));
+              next.hostname === domain ? dnsEvidence : { a: answers.map(answer => answer.data) }, next.protocol)));
         }
         return resolve([...findings, "Homepage redirects (HTTP " + response.statusCode + ")."]);
       }
@@ -207,10 +225,10 @@ async function technologies(domain, records, path = "/", remaining = 2, dnsEvide
       let size = 0;
       async function finish() {
         const html = Buffer.concat(chunks).toString("utf8");
-        const base = new URL(path, "https://" + domain);
+        const base = new URL(path, protocol + "//" + domain);
         const { hosts, items } = pageSignals(html, base, getDomain(domain, { allowPrivateDomains: true }) || domain, response.headers);
         items.dns = dnsEvidence;
-        const bundles = await Promise.allSettled(applicationScripts(html, base).map(p => readBundle(domain, address, p)));
+        const bundles = await Promise.allSettled(applicationScripts(html, base).map(p => readBundle(domain, address, p, protocol)));
         items.scripts = bundles.filter(b => b.status === "fulfilled" && typeof b.value === "string").map(b => b.value);
         let coverage;
         try { findings.unshift(...await matchFingerprints(items)); }
@@ -291,8 +309,9 @@ async function summarize(sections) {
 
 async function inspect(req, res) {
   res.set("Cache-Control", "no-store");
-  const domain = normalize(req.body?.domain);
-  if (!domain) return res.status(400).json({ error: "Enter a domain name such as example.com." });
+  const target = homepageTarget(req.body?.domain);
+  if (!target) return res.status(400).json({ error: "Enter a domain or an HTTP(S) website URL on its default port." });
+  const { domain, protocol } = target;
   const answersByType = Object.fromEntries(Object.keys(recordTypes).map(type => [type, dnsAnswers(domain, type)]));
   const certificateScope = getDomain(domain, { allowPrivateDomains: true }) || domain;
   const page = Promise.allSettled(Object.values(answersByType)).then(results => {
@@ -300,7 +319,18 @@ async function inspect(req, res) {
     Object.keys(answersByType).forEach((type, i) => {
       if (results[i].status === "fulfilled") dns[type.toLowerCase()] = results[i].value.map(answer => answer.data);
     });
-    return answersByType.A.then(records => technologies(domain, records, "/", 2, dns));
+    return answersByType.A.then(async records => {
+      try {
+        return await technologies(domain, records, "/", 2, dns, protocol);
+      } catch (error) {
+        const bareHostname = !req.body.domain.includes(":");
+        const connectionFailed = ["ABORT_ERR", "ETIMEDOUT", "ECONNREFUSED", "ECONNRESET", "EPROTO"].includes(error.code);
+        if (!bareHostname || !connectionFailed) throw error;
+        const result = await technologies(domain, records, "/", 2, dns, "http:");
+        const report = Array.isArray(result) ? { values: result } : result;
+        return { ...report, coverage: ["HTTPS connection failed. Retried the homepage over HTTP.", report.coverage].filter(Boolean).join(" ") };
+      }
+    });
   });
   const sources = [
     ["certificates", "Subdomains observed in certificates · " + certificateScope, () => certificates(certificateScope)],
@@ -310,7 +340,7 @@ async function inspect(req, res) {
       if (!result.hosts) throw new Error("Homepage unavailable");
       return result.hosts;
     }],
-    ...(process.env.WAPPALYZER_API_KEY ? [["frameworkLookup", "Technology categories · Wappalyzer cached observations", externalTechnologies]] : []),
+    ...(process.env.WAPPALYZER_API_KEY ? [["frameworkLookup", "Technology categories · Wappalyzer cached observations", () => externalTechnologies(domain, protocol)]] : []),
     ["registration", "Domain registration · RDAP", registration],
     ...Object.keys(recordTypes).map(type => [type, type + " records · Google DNS", async () => {
       const answers = await answersByType[type];
@@ -330,4 +360,4 @@ async function inspect(req, res) {
   return res.json({ domain, sections, summary });
 }
 
-module.exports = { inspect, applicationScripts };
+module.exports = { inspect, applicationScripts, homepageTarget };

@@ -1,5 +1,7 @@
 const { MongoClient } = require("mongodb");
 const { readFile } = require("node:fs/promises");
+const { createHash } = require("node:crypto");
+const { isDeepStrictEqual } = require("node:util");
 const revision = "471c2fb0b093973c098bd1855b89c8cde4997479";
 let client;
 let cached;
@@ -14,9 +16,19 @@ function collection() {
 async function loadCatalog() {
   if (!cached || Date.now() >= expires) {
     expires = Date.now() + 60000;
-    cached = collection().findOne({ _id: "active" }, { projection: { definitions: 1, extensions: 1 } }).then(doc => {
+    const catalog = collection();
+    cached = catalog.findOne({ _id: "active" }, { projection: { catalogVersion: 1, technologyCount: 1, extensions: 1 } }).then(async doc => {
       if (!doc) throw new Error("Catalog has not been imported");
-      return { definitions: doc.definitions, extensions: doc.extensions || "{}" };
+      let definitions;
+      if (doc.catalogVersion) {
+        const rows = await catalog.find({ catalogVersion: doc.catalogVersion, kind: "technology" },
+          { projection: { name: 1, definition: 1, _id: 0 } }).toArray();
+        if (rows.length !== doc.technologyCount) throw new Error("Incomplete catalog");
+        definitions = JSON.stringify(Object.fromEntries(rows.map(row => [row.name, row.definition])));
+      } else {
+        definitions = (await catalog.findOne({ _id: "active" }, { projection: { definitions: 1 } })).definitions;
+      }
+      return { definitions, extensions: doc.extensions || "{}" };
     }).catch(error => { cached = undefined; throw error; });
   }
   return cached;
@@ -42,6 +54,8 @@ async function importCatalog() {
   const [categories, license] = await Promise.all([download("src/categories.json"), download("LICENSE")]);
   const update = { revision, source: "https://github.com/ahrefs/Wappalyzer", license, categories,
     definitions: JSON.stringify(definitions) };
+  update.catalogVersion = createHash("sha256").update(update.definitions).digest("hex");
+  update.technologyCount = Object.keys(definitions).length;
   if (process.argv[2]) {
     const extensions = JSON.parse(await readFile(process.argv[2], "utf8"));
     for (const [name, signals] of Object.entries(extensions)) {
@@ -52,7 +66,23 @@ async function importCatalog() {
     }
     update.extensions = JSON.stringify(extensions);
   }
-  await collection().updateOne({ _id: "active" }, { $set: update }, { upsert: true });
+  const catalog = collection();
+  const entries = Object.entries(definitions);
+  for (let i = 0; i < entries.length; i += 500) {
+    await catalog.bulkWrite(entries.slice(i, i + 500).map(([name, definition]) => ({
+      replaceOne: {
+        filter: { _id: update.catalogVersion + ":" + name },
+        replacement: { kind: "technology", catalogVersion: update.catalogVersion, name, definition },
+        upsert: true
+      }
+    })), { ordered: false });
+  }
+  const stored = await catalog.find({ kind: "technology", catalogVersion: update.catalogVersion }).toArray();
+  if (stored.length !== entries.length || stored.some(row => !isDeepStrictEqual(row.definition, definitions[row.name]))) {
+    throw new Error("Stored definitions differ from upstream");
+  }
+  // Publish after verification. Keep the serialized snapshot readable by older deployments.
+  await catalog.updateOne({ _id: "active" }, { $set: update }, { upsert: true });
   const saved = await loadCatalog();
   console.log("Verified technologies:", Object.keys(JSON.parse(saved.definitions)).length,
     "customized technologies:", Object.keys(JSON.parse(saved.extensions)).length);
