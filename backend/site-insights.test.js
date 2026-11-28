@@ -1,7 +1,39 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { inspect, applicationScripts } = require("./site-insights");
+const { inspect, applicationScripts, homepageTarget } = require("./site-insights");
 const { matchCatalog } = require("./catalog-worker");
+
+test("accepts pasted website URLs and defaults bare domains to HTTPS", () => {
+  assert.deepEqual(homepageTarget(" http://www.example.com/ "), { domain: "www.example.com", protocol: "http:" });
+  assert.deepEqual(homepageTarget("www.example.com"), { domain: "www.example.com", protocol: "https:" });
+  for (const input of ["http://127.0.0.1/", "http://user:pass@example.com/", "http://example.com:1234/", "file:///tmp/example"]) {
+    assert.equal(homepageTarget(input), null);
+  }
+});
+
+test("HTTP homepage lookup uses the validated address and reports response headers", async t => {
+  t.mock.method(global, "fetch", async url => {
+    if (url.includes("dns.google")) return Response.json({ Status: 0, Answer: [{ name: "web.example.com.", type: 1, data: "1.1.1.1" }] });
+    throw new Error("Fixture has no enrichment providers");
+  });
+  let requested;
+  t.mock.method(require("node:http"), "get", (options, callback) => {
+    requested = options;
+    callback({ statusCode: 200, headers: { server: "fixture", "content-type": "text/plain" }, destroy() {} });
+    return new (require("node:events").EventEmitter)();
+  });
+  const report = await inspect({ body: { domain: "http://web.example.com/" } }, { set() {}, json(data) { return data; } });
+  assert.equal(requested.hostname, "1.1.1.1");
+  assert.equal(requested.headers.Host, "web.example.com");
+  assert.ok(report.sections.find(s => s.id === "technology").values.includes("server header: fixture"));
+  t.mock.method(require("node:https"), "get", () => { throw Object.assign(new Error("Fixture timeout"), { code: "ABORT_ERR" }); });
+  const run = domain => inspect({ body: { domain } }, { set() {}, json(data) { return data; } });
+  const fallback = (await run("web.example.com")).sections.find(s => s.id === "technology");
+  assert.match(fallback.coverage, /Retried the homepage over HTTP/);
+  assert.ok(fallback.values.includes("server header: fixture"));
+  const explicit = (await run("https://web.example.com")).sections.find(s => s.id === "technology");
+  assert.equal(explicit.unavailable, true);
+});
 
 test("matches database-supplied rules with case-insensitive header names, versions and custom evidence", () => {
   const catalog = {
