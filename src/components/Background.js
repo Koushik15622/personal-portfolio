@@ -10,7 +10,6 @@ import comp5 from "../assets/img/comp5.png";
 import edu2 from "../assets/img/edu2.png";
 import iot from "../assets/img/iot.png";
 import websiteOsint from "../assets/img/website-osint.png";
-import python from "../assets/img/python.png";
 import mern from "../assets/img/mern.png";
 import java from "../assets/img/java.png";
 import colorSharp2 from "../assets/img/color-sharp2.png";
