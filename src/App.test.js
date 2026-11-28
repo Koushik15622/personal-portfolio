@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('opens website intelligence with AI sharing off by default', () => {
+  window.history.replaceState({}, '', '/projects/site-insights');
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Website OSINT' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: /AI provider/ })).not.toBeChecked();
+  window.history.replaceState({}, '', '/');
 });

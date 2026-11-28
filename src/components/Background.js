@@ -61,15 +61,16 @@ export const Background = () => {
 
   const projects = [
     {
+      title: "Website OSINT",
+      description: "Explore domain records and website technologies",
+      imgUrl: iot,
+      href: "/projects/site-insights",
+    },
+    {
       title: "URL shortener",
       description: "Open project",
       imgUrl: shortenerImage,
       href: "/projects/url-shortener",
-    },
-    {
-      title: "Ongoing Research Project",
-      description: "AI workflow for Risk Assessment",
-      imgUrl: python,
     },
     {
       title: "Research Initiative",
