@@ -1,6 +1,7 @@
 import React from 'react';
 import { Container, Row, Col, Tab, Nav } from "react-bootstrap";
 import shortenerImage from "../assets/img/url-shortener.png";
+import foundryImage from "../assets/img/fhir-foundry.png";
 import { ProjectCard } from "./ProjectCard";
 import comp1 from "../assets/img/comp1.png";
 import comp2 from "../assets/img/comp2.png";
@@ -60,6 +61,12 @@ export const Background = () => {
   ];
 
   const projects = [
+    {
+      title: "FHIR Foundry · Interactive demo",
+      description: "Generate synthetic patients and evaluate AI medical coding",
+      href: "/projects/fhir-foundry",
+      imgUrl: foundryImage,
+    },
     {
       title: "Website OSINT",
       description: "Explore domain records and website technologies",

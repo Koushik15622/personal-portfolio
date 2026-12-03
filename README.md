@@ -34,6 +34,25 @@ Your app is ready to be deployed!
 
 See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
 
+### FHIR Foundry
+
+Open `/projects/fhir-foundry` with the React and Express servers running as described below.
+Factory generates synthetic outpatient records locally from six templates. Coding
+and Evaluation compare predictions with the original chart, including after note
+edits. Scores pool matches across visits completed by every selected engine.
+Export downloads the current notes, visit CSV or a FHIR R4 collection. Session
+data resets on refresh. The inspector checks identities and links locally.
+
+Keyword coding works offline. Live coding sends fictional note text to the
+configured provider after opt-in. The identifier filter catches some common
+patterns only. Use synthetic data exclusively. The API defaults to the existing
+`INSIGHTS_AI_*` settings. For a separate OpenAI-compatible endpoint, configure
+`FOUNDRY_AI_BASE_URL`, `FOUNDRY_AI_KEY` and `FOUNDRY_AI_MODEL` in the backend.
+Set `FOUNDRY_AI_MODEL_B` for a second model. Groq GPT-OSS 20B defaults to 120B
+as its comparison option. An explicitly empty model B disables that default.
+Requests are limited to 24 batches per minute per server instance. Resume
+interrupted cohorts in Evaluation.
+
 ### URL shortener
 
 Open **Professional Background → Projects & Research → URL shortener**, or visit

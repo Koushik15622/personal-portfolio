@@ -9,9 +9,16 @@ import { Footer } from "./components/Footer";
 
 import { UrlShortener } from "./components/UrlShortener";
 import { SiteInsights } from "./components/SiteInsights";
+import { Foundry } from "./foundry/Foundry";
+
+const projects = {
+  "/projects/site-insights": SiteInsights,
+  "/projects/url-shortener": UrlShortener,
+  "/projects/fhir-foundry": Foundry,
+};
 
 function App() {
-  const isShortener = /^\/projects\/url-shortener\/?$/.test(window.location.pathname);
+  const Project = projects[window.location.pathname.replace(/\/$/, "")];
   const [dark, setDark] = useState(() => {
     try {
       return localStorage.getItem("portfolio-theme") === "dark";
@@ -33,7 +40,7 @@ function App() {
   return (
     <div className="App" data-theme={dark ? "dark" : "light"}>
       <NavBar dark={dark} toggleTheme={toggleTheme} />
-      {/^\/projects\/site-insights\/?$/.test(window.location.pathname) ? <SiteInsights /> : isShortener ? <UrlShortener /> : (
+      {Project ? <Project /> : (
         <>
           <Banner />
           <Skills />
