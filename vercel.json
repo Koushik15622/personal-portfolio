@@ -2,6 +2,7 @@
   "framework": "create-react-app",
   "installCommand": "npm ci --legacy-peer-deps",
   "rewrites": [
+    { "source": "/projects/fhir-foundry", "destination": "/index.html" },
     { "source": "/s/:code", "destination": "/index.html" },
     { "source": "/projects/site-insights", "destination": "/index.html" },
     { "source": "/projects/url-shortener", "destination": "/index.html" }

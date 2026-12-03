@@ -1,0 +1,101 @@
+.foundry header {
+  background: radial-gradient(ellipse at 95% 5%, #16786f, transparent 64%), #102e3c;
+  color: #fff;
+}
+.foundry {
+  --accent: #08665d;
+  --tint: #e3f5ee;
+  --warning: #994417;
+  max-width: 1140px;
+  padding: 1.6rem 1.15rem 4rem;
+  text-align: left;
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+}
+[data-theme="dark"] .foundry { --accent: #8ce2ce; --tint: #193c40; --warning: #ffbc83; }
+.foundry a { color: inherit; }
+.foundry .ff-enquiry { display: inline-block; padding: .7rem 1rem; border-radius: .7rem; background: #09695e; color: white; text-decoration: none; font-weight: 600; font-size: .95rem; }
+.foundry header .ff-enquiry { margin-top: 1rem; background: #b5f2de; color: #102e3c; }
+.foundry .ff-enquiry:hover { text-decoration: underline; }
+#full-product { scroll-margin-top: 2rem; }
+#full-product p { max-width: 76ch; }
+.foundry header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  border-radius: 1.4rem;
+  margin: 1.2rem 0;
+  padding: clamp(1.4rem,4vw,3rem);
+}
+.foundry small { font: 600 .76rem/1.6 monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.foundry header small { color: #9ce6d5; }
+.foundry h1 { font-size: clamp(2.6rem,5vw,4.6rem); letter-spacing: -.065em; margin: .45rem 0; }
+.foundry h2 { font-size: 1.5rem; letter-spacing: -.035em; margin: .4rem 0 1rem; }
+.foundry h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+.foundry p { line-height: 1.6; color: var(--muted); }
+.foundry header p { max-width: 33rem; margin: 0; color: #d8eae9; }
+.ff-stats, .ff-actions, .ff-picker, .ff-line, .foundry nav { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.ff-stats { gap: 1.65rem; font-size: .84rem; }
+.ff-stats b { display: block; font-size: 2.1rem; font-weight: 500; }
+.foundry button, .foundry select, .foundry textarea, .foundry input[type=number] {
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  background: transparent;
+  color: inherit;
+  padding: .65rem .85rem;
+  font: inherit;
+}
+.foundry button { font-size: .9rem; font-weight: 600; }
+.foundry svg { vertical-align: -.12em; margin-right: .25rem; }
+.foundry button:enabled:hover { border-color: var(--accent); }
+.foundry button:disabled { opacity: .55; }
+.foundry button[aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: var(--accent); }
+.foundry button.primary { background: #09695e; color: white; border-color: transparent; }
+.foundry button.primary:enabled:hover { background: #07564d; }
+.foundry nav { border-bottom: 1px solid var(--line); padding-bottom: 1rem; gap: .35rem; }
+.foundry nav button { border-color: transparent; flex: 1 1 auto; }
+.ff-picker { margin-top: 1.1rem; align-items: flex-end; }
+.ff-picker label { min-width: min(100%,15rem); max-width: 100%; }
+.ff-grid, .ff-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.ff-fields { margin: 1.25rem 0; }
+.ff-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  padding: clamp(1.1rem,2.5vw,1.8rem);
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.foundry label { display: block; font-size: .9rem; font-weight: 550; }
+.foundry select, .foundry textarea, .foundry input[type=number] {
+  display: block;
+  width: 100%;
+  margin-top: .35rem;
+  background: var(--surface);
+  font-weight: 400;
+}
+.foundry textarea { line-height: 1.65; }
+.foundry label.ff-check { display: flex; align-items: baseline; gap: .55rem; padding: .55rem 0; }
+.ff-check input { accent-color: #09695e; flex: none; }
+.ff-check code { margin-left: auto; }
+.foundry code { color: var(--accent); font-size: .92rem; font-weight: bold; }
+.ff-line { justify-content: space-between; padding: .7rem 0; border-bottom: 1px solid var(--line); margin-bottom: .6rem; }
+.ff-visit, .ff-prediction { display: block; width: 100%; text-align: left; margin: .4rem 0; }
+.ff-prediction span { display: block; font-size: .8rem; font-weight: 400; }
+.foundry .ff-note, .foundry pre { white-space: pre-wrap; background: var(--surface); color: inherit; padding: 1rem; border-radius: .7rem; margin: 1rem 0; }
+.foundry mark { background: #ffe592; color: #242017; }
+.foundry .ff-warning { color: var(--warning); }
+.ff-controls { margin-top: 1rem; max-width: 38rem; }
+.ff-controls p, .foundry [role=status], .foundry details { margin: .85rem 0; }
+.foundry summary { font-weight: 600; margin-bottom: .7rem; }
+.ff-scroll, .foundry pre { overflow: auto; max-height: 32rem; }
+.foundry table { width: 100%; font-variant-numeric: tabular-nums; }
+.foundry th, .foundry td { padding: .8rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ff-foot { margin: 1.4rem 0; font-size: .84rem; }
+@media (max-width: 760px) {
+  .ff-grid { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .ff-picker label { width: 100%; }
+  .foundry nav button { padding: .55rem; }
+}
