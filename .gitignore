@@ -25,3 +25,5 @@ yarn-error.log*
 # environment variables
 .env
 /backend/node_modules/
+/.lab-cache/
+/src/cloudTriage/recordedResults.json.tmp
