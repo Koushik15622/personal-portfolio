@@ -29,6 +29,8 @@ test.each([
   expect(screen.getByRole("link", { name: "Open the demo" })).toHaveAttribute(
     "href", "/projects/cloud-triage"
   );
+  expect(screen.getByRole("link", { name: /no Healthcare IAM history/ })).toHaveAttribute("href", "/projects/cloud-triage?scenario=iam");
+  expect(screen.getByRole("link", { name: /earlier paging scenario/ })).toHaveAttribute("href", "/projects/cloud-triage?scenario=earlier");
   expect(global.fetch).not.toHaveBeenCalled();
 });
 

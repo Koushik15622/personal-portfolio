@@ -12,7 +12,10 @@
 .fl h1 { font-size: clamp(2rem, 4vw, 3.25rem); letter-spacing: -.055em; margin: 1.2rem 0 .4rem; }
 .fl h2, .fl h3 { margin: 0; font-size: 1.28rem; letter-spacing: -.025em; }
 .fl p { color: var(--muted); line-height: 1.55; }
-.fl-intro { max-width: 50rem; font-size: 1.12rem; margin-bottom: 1.3rem; }
+.fl-intro { max-width: 51rem; font-size: 1.12rem; margin-bottom: .85rem; }
+.fl-examples { display: flex; flex-wrap: wrap; gap: .55rem 1.4rem; margin-bottom: 1.5rem; }
+.fl-examples a { color: #364bb8; }
+[data-theme="dark"] .fl-examples a { color: #b3c3ff; }
 .fl-line, .fl-fields, .fl-filters, .fl-controls > div, .fl-legend, .fl-trace {
   display: flex;
   align-items: center;
@@ -153,6 +156,7 @@
 .fl-axis span { width: 0; display: flex; justify-content: center; }
 .fl-comparison { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; justify-content: space-between; margin-top: 1rem; padding: 1rem; border-radius: 12px; background: var(--surface); }
 .fl-comparison b { display: block; }
+.fl-results { margin: 2rem 0; }
 .fl-results h2 { font-size: 1.7rem; }
 .fl-results p { margin: .7rem 0; }
 .fl-scroll { overflow: auto; }
@@ -162,7 +166,10 @@
 .fl thead { background: var(--surface); }
 .fl-track { display: inline-block; width: 10vw; max-width: 150px; background: var(--line); margin-right: 1rem; }
 .fl-track span { display: block; height: 7px; background: #368f89; }
-.fl-results .fl-summary { margin: 1rem 0 2rem; color: var(--ink); }
+.fl-results .fl-summary { margin-top: 1rem; color: var(--ink); }
+.fl-results tbody tr:last-child { background: var(--surface); }
+.fl-results .fl-control-note { border-left: 3px solid #368f89; padding-left: 1rem; margin: 1rem 0 1.75rem; }
+.fl-control-note strong { color: var(--ink); }
 .fl-decisions { display: grid; grid-template-columns: repeat(4, 1fr); gap: .65rem; }
 .fl-decisions div { padding: 1rem; background: var(--surface); border-radius: 10px; }
 .fl-decisions strong { display: block; font-size: 1.15rem; }
@@ -190,6 +197,11 @@
   .fl-comparison strong { flex-basis: 100%; }
 }
 @media (max-width: 680px) {
+  .fl-results table { table-layout: fixed; white-space: normal; font-size: clamp(.8rem, 3.5vw, .94rem); }
+  .fl-results th, .fl-results td { padding: .65rem .15rem; }
+  .fl-results th:first-child { width: 34%; }
+  .fl-results th { vertical-align: middle; }
+  .fl-examples { font-size: .95rem; gap: .65rem 1rem; }
   .fl-nodes { grid-template-columns: 1fr; }
   .fl-branches { height: 1.3rem; }
   .fl-branches span:first-child, .fl-branches span:last-child { display: none; }

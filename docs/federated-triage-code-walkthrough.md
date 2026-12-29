@@ -21,7 +21,7 @@ In this simulation the answer changes with the hospital’s escalation policy. T
 
 ## 1. Runtime and request path
 
-JavaScript is the language. Node.js and the browser are two places it can execute. The [151-line engine](../src/cloudTriage/federation.js) imports nothing. It uses numbers, arrays, closures and the built-in `Math` object. This lets the same training code run in DevTools through the app or in a terminal through Node.
+JavaScript is the language. Node.js and the browser are two places it can execute. The [training engine](../src/cloudTriage/federation.js) imports nothing. It uses numbers, arrays, closures and the built-in `Math` object. This lets the same training code run in DevTools through the app or in a terminal through Node.
 
 ```text
 Developer starts the app                       Visitor opens the demo
@@ -40,10 +40,10 @@ Node imports federation.js → experiment(defaults) → step() → console.table
 | --- | --- |
 | [package.json](../package.json) L25–30 | npm invokes the selected script. Node runs the development server, build or test tooling. The preview command invokes a separate CommonJS file. |
 | [backend/preview.cjs](../backend/preview.cjs) L1–10, 12–21, 23–32 | Loads Express, checks for the compiled site, serves static files, maps deep links to the React entry page and listens on loopback. The default preview port is 58067. It contains no training endpoint. |
-| [vercel.json](../vercel.json) L8 and [src/index.js](../src/index.js) L9–19 | A direct request for `/projects/cloud-triage` resolves to the app shell. The special short-link path does not match, so React mounts `App` in the browser. |
-| [App.js](../src/App.js) L15, 17–27, 49 | Imports `FederatedLab`, registers the URL, removes a trailing slash, looks up the component and renders it. |
-| [Background.js](../src/components/Background.js) L88–91, [researchPosts.js](../src/components/researchPosts.js) L48–50 and [Blogs.js](../src/components/Blogs.js) L94–108, 118–123 | The tile opens the built-in article. The article has its own demo link. The built-in post is found locally, so the component skips the blog API for this page. |
-| [FederatedLab.js](../src/cloudTriage/FederatedLab.js) L101–112 | Creates an engine, executes round 1, and schedules the next round. The browser CPU does the training synchronously. |
+| [vercel.json](../vercel.json) L7 and [src/index.js](../src/index.js) L9–19 | A direct request for `/projects/cloud-triage` resolves to the app shell. The special short-link path does not match, so React mounts `App` in the browser. |
+| [App.js](../src/App.js) | Imports `FederatedLab`, registers the URL, removes a trailing slash, looks up the component and renders it. |
+| [Background.js](../src/components/Background.js), [researchPosts.js](../src/components/researchPosts.js) and [Blogs.js](../src/components/Blogs.js) | The tile opens the built-in article. The article has its own demo link. The built-in post is found locally, so the component skips the blog API for this page. |
+| [FederatedLab.js](../src/cloudTriage/FederatedLab.js) L102–124 | Starts at round 1 with playback or opens a study link at round 20. The browser CPU does the training synchronously. |
 
 ### What a Python developer will recognise
 
@@ -164,7 +164,7 @@ The second case is the third disagreement in **Healthcare → IAM** at round 20 
 | 0.851880 | Synthetic risk score for this record | `examples` L27 |
 | 0.61 | Standard policy threshold to generate an answer | L28 and L32 |
 | 0.913266 | Final global model output for this record | `predict` L60 at round 20 |
-| 0.50 | Cutoff applied to model outputs | L94–95 and L135 |
+| 0.50 | Cutoff applied to model outputs | L94–95 and L136–137 |
 | 92.8% | Fraction of all 900 test decisions the final global model got right | L100 |
 
 The model output estimates whether the synthetic policy would page. It is not a measured probability of a breach. A higher risk score can exceed 1, and the exception discount can push it below zero. Only the sigmoid output is constrained to the probability range.
@@ -482,7 +482,7 @@ The step size 0.8 is a chosen hyperparameter. It does not mean the team keeps 80
 106    const clients = teams.map((name, team) => {
 107      const rows = examples(config, team, false);
 108      return {
-109        rows, test: examples(config, team, true),
+109        rows, test: examples(config, team, true), control: localControl(initial, rows),
 110        counts: families.map((_, i) => rows.filter(row => row.family === i).length),
 111        update: (weights, epochs) => train(weights, rows, epochs)
 112      };
@@ -575,13 +575,13 @@ Change  = 0.0909329046 − 0.0772811982 = +0.0136517064
 | Clients → coordinator | Three complete sets of 85 trained values | L81 returns each vector, L126 collects them |
 | Case counts | Three configured sizes known to the coordinator | L115 and L128 |
 | Coordinator → next round | 85 averaged values | L127–128, then the next L126 |
-| Display only | Before/after differences, model decisions, metrics and team counts | L139 and the React components |
+| Display only | Before/after differences, model decisions, metrics and team counts | L141 and the React components |
 
 The heatmap can colour **changes**, but the code actually returns **complete weights**. With a shared starting point, averaging deltas and adding the start gives the same mathematical result. No local gradient arrays or raw records are arguments to the averaging expression.
 
 A `Float64Array` uses eight bytes per value, so the raw numeric contents of one vector occupy 680 bytes. Three returned vectors occupy 2,040 bytes per round or 40,800 bytes over 20 rounds. These are array sizes. The simulation makes function calls in one process and measures no network traffic. It implements neither access isolation nor secure aggregation. The same runtime can inspect individual updates, local histories and all test cases.
 
-### Lines 129–143 · Train the other approaches and preserve the round
+### Lines 129–145 · Train the other approaches and preserve the round
 
 ```text
 129        central = train(central, pooled, 4);
@@ -589,26 +589,28 @@ A `Float64Array` uses eight bytes per value, so the raw numeric contents of one 
 131        const data = clients.map((client, team) => {
 132          const models = [local[team], central, global, client.update(global, 8)];
 133          const hidden = new Float64Array(units);
-134          return client.test.map(row => ({
-135            ...row, decisions: models.map(weights => predict(weights, row, hidden) >= .5)
-136          }));
-137        });
-138        // Training copies its input and FedAvg returns a new vector, so earlier rounds stay intact.
-139        history.push({ before, updates, global, metrics: evaluate(global, clients), data });
-140        return data;
-141      }
-142    };
-143  }
+134          const commonDecision = client.control(4);
+135          return client.test.map(row => ({
+136            ...row, commonDecision: commonDecision(row),
+137            decisions: models.map(weights => predict(weights, row, hidden) >= .5)
+138          }));
+139        });
+140        // Training copies its input and FedAvg returns a new vector, so earlier rounds stay intact.
+141        history.push({ before, updates, global, metrics: evaluate(global, clients), data });
+142        return data;
+143      }
+144    };
+145  }
 ```
 
 - **129** advances the pooled model four passes using the full concatenated training set.
 - **130** advances each independent local model four passes from its own previous checkpoint. This provides a “what if we trained alone?” baseline.
 - **131–132** construct the four alternatives for one team. The fourth is a fresh copy of the just-averaged model with eight additional local epochs. Every round recomputes this copy. It never becomes the input to the next aggregation.
-- **133–136** allocate temporary hidden values and score the same team-specific test cases with each model. `...row` retains the evidence and label for display. `decisions` has four Booleans.
-- **137–140** finish the per-team loop and store the incoming vector, outgoing client vectors, new global vector, global metrics and per-case decisions. The caller receives the decisions and can inspect the richer frame in `history`.
-- **141–143** finish the method, object and factory. The closure keeps the latest model state alive between calls.
+- **133–138** allocate temporary hidden values and score the same team-specific test cases with each model. `...row` retains the evidence and label for display. `decisions` has four Booleans. The independent local control advances four passes and stores its prediction in `commonDecision`.
+- **139–142** finish the per-team loop and store the incoming vector, outgoing client vectors, new global vector, global metrics and per-case decisions. The caller receives the decisions and can inspect the richer frame in `history`.
+- **143–145** finish the method, object and factory. The closure keeps the latest model state alive between calls.
 
-**Four approaches, eight concrete models at evaluation time.** Three independent locals, one pooled model, one shared model and three personalised copies are evaluated. Each team sees four options. After 20 rounds, each independent local model has had 80 passes. The shared model went through 20 averages of three four-pass updates. The last personalised copy starts from that final average and adds eight passes.
+**Four training methods plus a local control.** Three independent locals, one pooled model, one shared model and three personalised copies are evaluated. Each team also trains a second local model with a different input layout. After 20 rounds, each independent local model has had 80 passes. The shared model went through 20 averages of three four-pass updates. The last personalised copy starts from that final average and adds eight passes.
 
 **Why centralised and federated can differ.** With one full-batch step per team from identical weights, case-weighted averaging equals a single pooled gradient step, up to rounding. In the default run I checked W02 both ways and got 0.0793762025. With four local steps the teams evaluate subsequent gradients at different local weights. After the first round centralised W02 is 0.0901541962 and federated W02 is 0.0909329046. Similar final accuracy does not imply identical models.
 
@@ -647,23 +649,29 @@ A `Float64Array` uses eight bytes per value, so the raw numeric contents of one 
 
 A score of 0.49 and a score of 0.01 both miss an urgent finding. Their respective losses are about 0.713 and 4.605. Lower log loss can indicate progress before any Boolean decision flips.
 
-### Lines 145–151 · The filtered comparison
+### Lines 147–179 · The filtered comparison and local control
 
 ```text
-145  export function measure(rows) {
-146    return methods.map((method, index) => {
-147      const misses = rows.filter(row => row.urgent && !row.decisions[index]).length;
-148      const falseAlarms = rows.filter(row => !row.urgent && row.decisions[index]).length;
-149      return { method, misses, falseAlarms, accuracy: 1 - (misses + falseAlarms) / rows.length };
-150    });
-151  }
+147  export function measure(rows) {
+148    return methods.map((method, index) => score(rows, method, row => row.decisions[index]));
+149  }
+
+151  function score(rows, method, decision) {
+152    const misses = rows.filter(row => row.urgent && !decision(row)).length;
+153    const falseAlarms = rows.filter(row => !row.urgent && decision(row)).length;
+154    return { method, misses, falseAlarms, accuracy: 1 - (misses + falseAlarms) / rows.length };
+155  }
+
+157  export function measureControl(rows) {
+158    return score(rows, "Local, common inputs", row => row.commonDecision);
+159  }
 ```
 
-- **145–146** accept whatever test rows the UI currently shows, then visit the four methods in their original order.
-- **147–148** count each kind of error using a method’s Boolean decision.
-- **149–151** return one result per method. The UI always selects groups with records. A new caller passing `[]` would divide by zero and get `NaN` for accuracy.
+The four training methods and the control use the same scoring function. A missed escalation means an urgent label paired with a routine decision. A false alarm means the reverse. Each filter selects at least 100 test findings.
 
-The global charts score the entire shared model. The lower table scores the selected team and family for all four methods. **92.8% global, 93.3% Healthcare overall and 98% Healthcare IAM** all describe the same final global checkpoint with different denominators. The lower table rounds to whole percentages.
+`localControl` copies the four active inputs into slots 1 through 4 and zeros the other eight slots. This removes the category distinction. All signals now have the same meaning across categories, as assumed by the synthetic policy. Each control starts at the original weights and learns from its own history for four passes a round. Its decisions stay outside the federation and the four-way case inspector.
+
+The global charts score the entire shared model. The results table scores the selected team and family for all four methods and the control. **92.8% global, 93.3% Healthcare overall and 98% Healthcare IAM** all describe the same final global checkpoint with different denominators. The results table rounds to whole percentages.
 
 ### Replay one alert alongside the global measurements
 
@@ -708,6 +716,8 @@ In the demo, use **Settings → Reset**, go to round 20, then choose **Healthcar
 | Federated | 0.9133 | Escalate | 21 | 1 | 98% |
 | Personalised | 0.9429 | Escalate | 22 | 3 | 97% |
 
+The control also catches 21 of 22 and raises one false alarm. That tie in counts makes the case for testing better local inputs before coordinating with partners.
+
 The local model’s 78% accuracy hides zero urgent detections. Personalisation catches one more urgent example than federation while creating two additional false alarms. Which model is preferable depends on the cost of each error. The single-row scores above come from running the same predictor against each trained model. The comparison table in the app displays the decisions.
 
 ### Use case B · The hospital has a different paging rule
@@ -722,6 +732,7 @@ Healthcare test row 15 shows exactly what changed. Production is true, exception
 | Centralised | 18 / 1 | 57 / 2 |
 | Federated | 19 / 1 | 67 / 0 |
 | Personalised | 16 / 5 | 16 / 3 |
+| Local, common inputs | 13 / 1 | 0 / 4 |
 
 Standard marks 89 cases urgent. Earlier marks 140 urgent. Compare methods **within the same column** to hold the target fixed. Under Earlier the shared model misses 14 more urgent cases than local training and avoids 28 false alarms. The partners supply about 95.24% of training rows, and the model receives no organisation ID or policy threshold. It cannot directly distinguish two identical input vectors governed by different rules.
 
@@ -774,30 +785,13 @@ FederatedLab
 | --- | --- |
 | 1–6 | Load React state/effect hooks, icons, the engine, the two display components and CSS. Imports connect files. They do not start training. |
 | 8–9 | Round accuracy for display and give each family a readable exposure label. |
-| 11–14 | `Results` starts on team 1, all families (−1) and the first disagreement (index 0). |
-| 15–17 | Filter the chosen team’s test records, count reference positives, then run `measure`. These operations reuse stored predictions. |
-| 18 | Subtract federated misses from local misses. A positive number means federation missed fewer. |
-| 19–20 | Keep rows where at least one method differs from the local result. Modulo wraps the selected index. With zero disagreements the lookup yields `undefined` and L55 displays an empty state. |
-| 21–36 | Render team and family selectors. Native controls return strings, so `Number` restores numeric indexes. Changing either selector resets the case index. |
-| 37–45 | Display actual denominators, a method row, percent bar, misses and false alarms. A 98% bar can coexist with one missed urgent case. |
-| 46–47 | Convert the signed miss difference to a sentence, and show both false-alarm counts. |
-| 48–55 | Advance with wraparound, show the evidence and policy comparison, then translate each decision Boolean to a label. The displayed percentages are rounded. The rule used full precision. |
-| 56–57 | Close the results section and component. |
-| 59–63 | `showRound` calls `step()` only while the requested checkpoint is missing. Seeking from round 2 to 10 trains eight rounds if only two exist. Going back to 3 after reaching 10 chooses a saved frame. Playback stops at the round limit. |
-| 65–70 | `Settings` receives the engine and a restart callback. `map` replaces just one team’s entry. `[field]` chooses the property name dynamically. |
-| 72–80 | The checkbox toggles the missing family. New sample increments the seed. Reset restores defaults. Each action builds a fresh experiment. |
-| 81–88 | Render one fieldset per team and choose a training history size. This changes both the amount of evidence and the averaging share. |
-| 89–96 | Select the offset 0, −0.12 or +0.12 and show actual training family counts. |
-| 97–99 | Explain that changes restart the experiment and close the settings panel’s markup. |
-| 101–106 | The lazy `useState` initializer constructs round 1. The other state variables track the selected coordinate and visibility of settings. A human round number is one greater than the array index. |
-| 108–112 | When playing, schedule the next step in 1,100 ms. Cleanup cancels the pending timer on dependency changes or unmount. The delay is chosen so you can watch. Actual compute and rendering take additional time. |
-| 114–116 | `restart` creates a fresh engine, training data, weights and history. The selected weight is owned separately. |
-| 118–120 | `seek` passes no autoplay flag, so a slider change or a point click pauses the display at its target. |
-| 122–125 | At round 20, Run again starts with the same configuration. Otherwise toggle play/pause while retaining the engine. |
-| 127–135 | Render the title, project links, training status and range control. `data-running` is a CSS animation switch. |
-| 136–146 | Previous and Next move one checkpoint within bounds. Pause, Resume and Run again share one handler. Settings toggles its own view. |
-| 147–151 | Pass the same frame and selected weight to the displays. This keeps the formula and chart aligned. The results panel receives just the per-case data. |
-| 152–159 | Native expandable explanation of the algorithm, policy and limitations. No model changes here. |
+| 11–20 | Default to Healthcare. Filter the test cases and identify disagreements among the four models with separate inputs. |
+| 21–58 | Show policy, test population, the four model scores and the local control. Step through disagreements without retraining. |
+| 60–64 | `showRound` trains only missing checkpoints. Seeking pauses playback. |
+| 66–100 | Settings restart training with different team sizes, escalation policies, IAM availability or a new sample. Reset restores the default training configuration. |
+| 102–118 | The ordinary route starts at round 1. The article links use `?scenario=iam` or `?scenario=earlier` to open round 20 with the corresponding policy and filter. |
+| 120–137 | Schedule automatic steps about 1.1 seconds apart. Cancel the pending timer on pause, restart or unmount. |
+| 139–176 | Place results first on article links. Use the same round and weight for the network, charts and case scores. |
 
 If you rewind, the engine still remembers the furthest computed round. Resume replays known frames before training unseen ones. A policy or history change creates a new experiment, so checkpoints from two scenarios never enter the same trend.
 
@@ -841,15 +835,15 @@ If you rewind, the engine still remembers the furthest computed round. Resume re
 
 | Lines | Responsibility |
 | --- | --- |
-| 1–35 | Scope page colours, number typography, spacing, control styles, focus and panel colour scheme to the lab. |
-| 36–56 | Lay out playback, settings and weight selection. |
-| 57–94 | Draw team containers and connectors. The `fl-send` keyframes move dots for 1.1 seconds while playing. Their motion is illustrative and independent of network timing. |
-| 95–105 | Arrange 85 tiles as 17 columns × 5 rows. CSS consumes `--tile` and `--strength` from React. The white outline marks the selected index. |
-| 106–125 | Lay out the weighted fraction, result, legend and scrollable inspection table. |
-| 126–155 | Style the two trends, SVG line segments, active point, axis labels and previous/current comparison. |
-| 156–169 | Style the lower method table and the four case decisions. |
-| 170–225 | Adapt the grid, controls, equation and curves at narrower widths. |
-| 226–228 | Suppress moving dots for reduced-motion preferences. Training still runs. |
+| 1–38 | Scope page colours, number typography, spacing, control styles, focus and panel colour scheme to the lab. |
+| 39–59 | Lay out playback, settings and weight selection. |
+| 60–97 | Draw team containers and connectors. The `fl-send` keyframes move dots for 1.1 seconds while playing. Their motion is illustrative and independent of network timing. |
+| 98–108 | Arrange 85 tiles as 17 columns × 5 rows. CSS consumes `--tile` and `--strength` from React. The white outline marks the selected index. |
+| 109–128 | Lay out the weighted fraction, result, legend and scrollable inspection table. |
+| 129–158 | Style the two trends, SVG line segments, active point, axis labels and previous/current comparison. |
+| 159–176 | Style the lower method table and the four case decisions. |
+| 177–237 | Adapt the grid, controls, equation and curves at narrower widths. |
+| 238–240 | Suppress moving dots for reduced-motion preferences. Training still runs. |
 
 ## 11. Verify and debug
 
@@ -869,7 +863,7 @@ npm.cmd test -- --watchAll=false --runInBand src/cloudTriage/federation.test.js 
 | L25–30 | Runs two default rounds and independently recounts the federated column across the flattened test records. |
 | L31–39 | Checks the 900 total, accuracy, both error counts and that log loss is finite. |
 
-[App.test.js](../src/App.test.js) L92–114 exercises the project route, pausing, resuming as a control state, opening settings, reincluding IAM, and old bookmarks. [Blogs.test.js](../src/components/Blogs.test.js) L18–35 checks article discovery and demo linking. These tests check specific behaviours. Generalisation to future production data would be a separate study.
+[App.test.js](../src/App.test.js) exercises the project route, pausing, resuming as a control state, opening settings, reincluding IAM, old bookmarks and both seed-42 comparisons. [Blogs.test.js](../src/components/Blogs.test.js) L18–35 checks article discovery and demo linking. These tests check specific behaviours. Generalisation to future production data would be a separate study.
 
 ### Check a derivative yourself
 
@@ -909,8 +903,8 @@ Open the local development demo, open browser developer tools, search Sources fo
 | L79, first epoch of the first FinTech update | `[weights[2], gradient[2], rows.length]` | Approximately `[0.077281, -5.891849, 1200]`. |
 | L127, first round | `updates.map(vector => vector[2])` | Approximately `[0.103205, 0.077281, 0.080026]`. |
 | L129, after averaging | `[before[2], global[2]]` | Approximately `[0.077281, 0.090933]`. |
-| L139 | `data[1][51].decisions` | Method order is local, centralised, federated, personalised. |
-| L140 | `history.at(-1).metrics` | The chart values for the just-completed round. |
+| L141 | `data[1][51].decisions` | Method order is local, centralised, federated, personalised. |
+| L142 | `history.at(-1).metrics` | The chart values for the just-completed round. |
 
 L70 and L79 run many times. Use a conditional breakpoint such as `epoch === 0 && rows.length === 1200 && row === rows[12]` on L70, inspect the first hit and disable the breakpoint. At L127 use `history.length === 0` to stop only before the first average of a run.
 
@@ -932,4 +926,4 @@ L70 and L79 run many times. Use a conditional breakpoint such as `epoch === 0 &&
 
 **What to say in a technical interview**
 
-> I built a browser-based simulation of three organisations doing federated learning. The training engine is plain JavaScript, so I can also run it with Node for repeatable experiments. I implemented a six-unit neural network, the binary cross-entropy gradient and sample-weighted FedAvg explicitly. I withheld IAM examples from one client and compared local, pooled, federated and locally adapted models on the same synthetic cases. In the default IAM test the client’s local model missed all 22 urgent cases. The shared model missed one and raised one false alarm. When I changed the client’s escalation policy, the shared model missed more cases than the local one. That is why I report per-team errors and distinguish the training algorithm from the privacy guarantees a deployed system would need.
+> I built a browser-based simulation of three organisations doing federated learning. The training engine is plain JavaScript, so I can also run it with Node for repeatable experiments. I implemented a six-unit neural network, the binary cross-entropy gradient and sample-weighted FedAvg explicitly. I withheld IAM examples from one client and compared local, pooled, federated and locally adapted models on the same synthetic cases. I also trained a local control with the same evidence inputs across alert categories. In the default IAM test the client’s local model missed all 22 urgent cases. The shared model and the local control each missed one and raised one false alarm. When I changed the client’s escalation policy, the shared model missed more cases than the local one. That is why I report per-team errors and distinguish the training algorithm from the privacy guarantees a deployed system would need.

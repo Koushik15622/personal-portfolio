@@ -37,3 +37,17 @@ test("global chart scores agree with the federated decisions for each checkpoint
     expect(Number.isFinite(metrics.loss)).toBe(true);
   }
 });
+
+test("the common-input control learns locally and changing the policy keeps evidence fixed", () => {
+  const original = experiment(defaults);
+  const changedPartners = experiment({ ...defaults, sizes: [60, 120, 60], policies: [.12, 0, -.12] });
+  const earlier = experiment({ ...defaults, policies: [0, -.12, 0] });
+  for (let round = 0; round < 2; round++) {
+    const healthcare = original.step()[1];
+    const control = row => row.commonDecision;
+    expect(changedPartners.step()[1].map(control)).toEqual(healthcare.map(control));
+    const shifted = earlier.step()[1];
+    expect(shifted.map(row => row.inputs)).toEqual(healthcare.map(row => row.inputs));
+    expect(shifted.filter(row => row.urgent).length).toBeGreaterThan(healthcare.filter(row => row.urgent).length);
+  }
+});

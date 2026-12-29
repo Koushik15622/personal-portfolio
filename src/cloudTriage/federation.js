@@ -106,7 +106,7 @@ export function experiment(config) {
   const clients = teams.map((name, team) => {
     const rows = examples(config, team, false);
     return {
-      rows, test: examples(config, team, true),
+      rows, test: examples(config, team, true), control: localControl(initial, rows),
       counts: families.map((_, i) => rows.filter(row => row.family === i).length),
       update: (weights, epochs) => train(weights, rows, epochs)
     };
@@ -131,8 +131,10 @@ export function experiment(config) {
       const data = clients.map((client, team) => {
         const models = [local[team], central, global, client.update(global, 8)];
         const hidden = new Float64Array(units);
+        const commonDecision = client.control(4);
         return client.test.map(row => ({
-          ...row, decisions: models.map(weights => predict(weights, row, hidden) >= .5)
+          ...row, commonDecision: commonDecision(row),
+          decisions: models.map(weights => predict(weights, row, hidden) >= .5)
         }));
       });
       // Training copies its input and FedAvg returns a new vector, so earlier rounds stay intact.
@@ -143,9 +145,35 @@ export function experiment(config) {
 }
 
 export function measure(rows) {
-  return methods.map((method, index) => {
-    const misses = rows.filter(row => row.urgent && !row.decisions[index]).length;
-    const falseAlarms = rows.filter(row => !row.urgent && row.decisions[index]).length;
-    return { method, misses, falseAlarms, accuracy: 1 - (misses + falseAlarms) / rows.length };
-  });
+  return methods.map((method, index) => score(rows, method, row => row.decisions[index]));
+}
+
+function score(rows, method, decision) {
+  const misses = rows.filter(row => row.urgent && !decision(row)).length;
+  const falseAlarms = rows.filter(row => !row.urgent && decision(row)).length;
+  return { method, misses, falseAlarms, accuracy: 1 - (misses + falseAlarms) / rows.length };
+}
+
+export function measureControl(rows) {
+  return score(rows, "Local, common inputs", row => row.commonDecision);
+}
+
+// Same initial network, history and training budget as Local. Only the encoding
+// changes. Every family uses slots 1–4, so one team's learning can transfer
+// between categories without any partner updates.
+function localControl(initial, rows) {
+  function encode(row) {
+    const start = 1 + 4 * row.family;
+    const inputs = row.inputs.slice();
+    inputs.copyWithin(1, start, start + 4);
+    inputs.fill(0, 5);
+    return { ...row, inputs };
+  }
+  const history = rows.map(encode);
+  const hidden = new Float64Array(units);
+  let weights = initial;
+  return epochs => {
+    weights = train(weights, history, epochs);
+    return row => predict(weights, encode(row), hidden) >= .5;
+  };
 }

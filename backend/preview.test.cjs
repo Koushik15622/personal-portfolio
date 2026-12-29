@@ -13,6 +13,7 @@ test("production preview serves research deep links and leaves missing assets as
   const index = readFileSync(resolve(__dirname, "../build/index.html"), "utf8");
   for (const path of [
     "/", "/blogs", "/blogs/write", "/blogs/cloud-security-triage", "/projects/cloud-triage",
+    "/projects/cloud-triage?scenario=iam", "/projects/cloud-triage?scenario=earlier",
     "/blogs/cloud-security-triage?view=replay", "/projects/cloud-triage?view=replay"
   ]) {
     const response = await fetch(base + path);
