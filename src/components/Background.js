@@ -3,17 +3,16 @@ import { Container, Row, Col, Tab, Nav } from "react-bootstrap";
 import shortenerImage from "../assets/img/url-shortener.png";
 import foundryImage from "../assets/img/fhir-foundry.png";
 import { ProjectCard } from "./ProjectCard";
-import comp1 from "../assets/img/comp1.png";
-import comp2 from "../assets/img/comp2.png";
-import comp3 from "../assets/img/comp3.png";
-import comp4 from "../assets/img/comp4.png";
-import comp5 from "../assets/img/comp5.png";
-import edu2 from "../assets/img/edu2.png";
-import iot from "../assets/img/iot.png";
+import maqSoftware from "../assets/img/maq-software.png";
+import protecGlobal from "../assets/img/protec-global.png";
+import ceroMobility from "../assets/img/cero-smart-mobility.png";
+import universityOfTampa from "../assets/img/university-of-tampa.png";
+import inventArtificial from "../assets/img/invent-artificial.png";
+import cmr from "../assets/img/cmr.png";
+import { FederationMark } from "./ResearchMarks";
 import websiteOsint from "../assets/img/website-osint.png";
 import mern from "../assets/img/mern.png";
 import java from "../assets/img/java.png";
-import colorSharp2 from "../assets/img/color-sharp2.png";
 import 'animate.css';
 import TrackVisibility from 'react-on-screen';
 
@@ -23,27 +22,27 @@ export const Background = () => {
     {
       title: "AI Software Engineer",
       description: "Tampa, USA | 06/2025 - Present",
-      imgUrl: comp5,
+      imgUrl: inventArtificial,
     },
     {
       title: "Graduate Student Assistant",
       description: "Tampa, USA | 04/2024 - 05/2025",
-      imgUrl: comp4,
+      imgUrl: universityOfTampa,
     },
     {
       title: "Software Developer",
       description: "Hyderabad, India | 07/2023 - 11/2023",
-      imgUrl: comp3,
+      imgUrl: ceroMobility,
     },
     {
       title: "Software Developer",
       description: "Hyderabad, India | 06/2022 - 06/2023",
-      imgUrl: comp2,
+      imgUrl: protecGlobal,
     },
     {
       title: "Associate Software Engineer",
       description: "Hyderabad,India | 09/2021 - 06/2022",
-      imgUrl: comp1,
+      imgUrl: maqSoftware,
     }
   ];
 
@@ -51,12 +50,12 @@ export const Background = () => {
     {
       title: "Master's in Cybersecurity",
       description: "Graduated with a CGPA of 3.9/4.0",
-      imgUrl: comp4,
+      imgUrl: universityOfTampa,
     },
     {
       title: "Bachelor's in Computer Science & Engineering",
       description: "Graduated with a CGPA of 3.8/4.0",
-      imgUrl: edu2,
+      imgUrl: cmr,
     }
   ];
 
@@ -80,9 +79,10 @@ export const Background = () => {
       href: "/projects/url-shortener",
     },
     {
-      title: "Research Initiative",
-      description: "Blockchain security system in IoT devices",
-      imgUrl: iot,
+      title: "Federated Triage",
+      description: "Can security teams train a shared model to flag urgent alerts while keeping cloud logs local?",
+      Mark: FederationMark,
+      href: "/blogs/cloud-security-triage",
     },
     {
       title: "Individual Project",
@@ -170,7 +170,6 @@ return (
           </Col>
         </Row>
       </Container>
-      <img className="background-image-right" src={colorSharp2} alt="" />
     </section>
   )
 }

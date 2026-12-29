@@ -1,5 +1,39 @@
 # Personal Portfolio Website in React
 
+## Research demos
+
+- [Federated Triage](http://127.0.0.1:58067/blogs/cloud-security-triage) compares local, centralised, federated and personalised training on synthetic cloud alerts. [Open the demo](http://127.0.0.1:58067/projects/cloud-triage) or read the [code walkthrough](docs/federated-triage-code-walkthrough.md).
+
+For a local preview, install the frontend and backend dependencies, then run
+`npm run build` and `npm run preview`. Open [Projects & Research](http://127.0.0.1:58067/#projects)
+or [Blogs](http://127.0.0.1:58067/blogs). The preview reads the routes from
+`vercel.json` so article and demo links also work on refresh.
+
+For the project history, design decisions, benchmark results and deployment checklist, see [Research portfolio handoff](docs/research-portfolio.md).
+
+## Blogs
+
+The portfolio research articles live in `src/components/researchPosts.js`.
+They appear first on the archive and have permanent URLs independent of MongoDB.
+The shared publishing key still controls all submissions through the editor.
+
+Visit `/blogs` to read articles or `/blogs/write` to write and preview one.
+The editor supports plain text, headings starting with `## `, and code blocks
+surrounded by lines of three backticks. Save a copy before leaving the editor.
+Publishing immediately creates a public permalink.
+
+Configure these settings in `backend/.env` and in the backend deployment.
+
+- Set `MONGODB_URI` and optionally `MONGODB_DB` (defaults to `portfolio`).
+  Articles use the `blog_posts` collection.
+- Set `BLOG_PUBLISH_KEY` to a long random secret. Anyone with it can publish
+  under a self-entered name. Share it privately with trusted contributors.
+  Leaving it unset disables publishing. Keep it out of frontend variables.
+
+Restart the backend after configuration. Deploy both projects for the new
+routes. The frontend uses the existing `REACT_APP_BACKEND_URL` setting.
+Run `node --test backend/blogs.test.js` to test the API with in-memory data.
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 

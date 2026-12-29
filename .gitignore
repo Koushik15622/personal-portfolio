@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/labs/**/node_modules/
 /.pnp
 .pnp.js
 
@@ -25,3 +26,4 @@ yarn-error.log*
 # environment variables
 .env
 /backend/node_modules/
+/.lab-cache/

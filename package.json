@@ -25,6 +25,7 @@
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
+    "preview": "node backend/preview.cjs",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },

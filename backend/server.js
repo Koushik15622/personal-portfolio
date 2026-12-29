@@ -28,6 +28,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cors());
+app.use("/api/blogs", express.json({ limit: "256kb" }), require("./blogs")());
 app.use(express.json({ limit: "32kb" }));
 mount(app);
 app.use("/api/foundry", require("./foundry"));
