@@ -1,16 +1,16 @@
 import { useState, useEffect } from "react";
 import { Navbar, Nav, Container } from "react-bootstrap";
-import logo from '../assets/img/inverted_image.png';
-import navIcon1 from '../assets/img/nav-icon1.svg';
-import navIcon2 from '../assets/img/nav-icon2.svg';
-import navIcon3 from '../assets/img/nav-icon3.svg';
+import logo from '../assets/img/portfolio-logo.png';
+import linkedin from '../assets/img/linkedin.svg';
+import facebook from '../assets/img/facebook.svg';
+import github from '../assets/img/github.svg';
 import {
   BrowserRouter as Router
 } from "react-router-dom";
 
 export const NavBar = ({ dark, toggleTheme }) => {
 
-  const [activeLink, setActiveLink] = useState('home');
+  const [activeLink, setActiveLink] = useState(/^\/blogs(?:\/|$)/.test(window.location.pathname) ? 'blogs' : 'home');
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -50,12 +50,13 @@ export const NavBar = ({ dark, toggleTheme }) => {
               <Nav.Link href="/#home" className={activeLink === 'home' ? 'active navbar-link' : 'navbar-link'} onClick={() => onUpdateActiveLink('home')}>Home</Nav.Link>
               <Nav.Link href="/#skills" className={activeLink === 'skills' ? 'active navbar-link' : 'navbar-link'} onClick={() => onUpdateActiveLink('skills')}>Skills</Nav.Link>
               <Nav.Link href="/#background" className={activeLink === 'background' ? 'active navbar-link' : 'navbar-link'} onClick={() => onUpdateActiveLink('projects')}>Background</Nav.Link>
+              <Nav.Link href="/blogs" active={activeLink === 'blogs'} className="navbar-link">Blogs</Nav.Link>
             </Nav>
             <span className="navbar-text">
               <div className="social-icon">
-                <a href="https://www.linkedin.com/in/koushik-pln-0b84911a4/"><img src={navIcon1} alt="" /></a>
-                <a href="https://www.facebook.com/koushik.pln.1"><img src={navIcon2} alt="" /></a>
-                <a href="https://github.com/Koushik15622/"><img src={navIcon3} alt="" /></a>
+                <a href="https://www.linkedin.com/in/koushik-pln-0b84911a4/"><img src={linkedin} alt="LinkedIn" /></a>
+                <a href="https://www.facebook.com/koushik.pln.1"><img src={facebook} alt="Facebook" /></a>
+                <a href="https://github.com/Koushik15622/"><img src={github} alt="GitHub" /></a>
               </div>
             </span>
           </Navbar.Collapse>
